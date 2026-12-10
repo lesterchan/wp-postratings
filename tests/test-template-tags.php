@@ -94,6 +94,33 @@ class WP_PostRatings_Template_Tags_Test extends WP_PostRatings_TestCase {
 	}
 
 	/**
+	 * A post title cannot break out of the attribute the stock listings put it in.
+	 *
+	 * KSES lets an author keep `<abbr title="...">` in a title, and its inner
+	 * quote closed the `title="%POST_TITLE%"` attribute of the highest and most
+	 * rated templates, so the rest became a live attribute on the link.
+	 *
+	 * @return void
+	 */
+	public function test_post_title_is_escaped_in_an_attribute() {
+		$post_id = $this->make_rated_post( 4, 18 );
+
+		$payload = '<abbr title=" onmouseover=alert(1) x">T</abbr><script>alert(2)</script>';
+		$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_title' => $payload ), array( 'ID' => $post_id ) );
+		clean_post_cache( $post_id );
+
+		$output = expand_ratings_template( '<a href="%POST_URL%" title="%POST_TITLE%">%POST_TITLE%</a>', $post_id, null, 0, false );
+
+		$this->assertStringNotContainsString( '<abbr', $output, 'The title is stored unsanitised, as a pre-fix row would hold it, and no tag of it survives.' );
+		$this->assertStringNotContainsString( '<script', $output, 'No script element reaches the listing.' );
+		$this->assertStringContainsString( '&lt;abbr title=&quot; onmouseover=alert(1) x&quot;&gt;T', $output, 'The title text is kept, escaped, rather than dropped.' );
+
+		$truncated = expand_ratings_template( 'title="%POST_TITLE%"', $post_id, null, 10, false );
+
+		$this->assertStringNotContainsString( '" onmouseover', $truncated, 'Truncating the title escapes it too.' );
+	}
+
+	/**
 	 * The figures come out as configured.
 	 *
 	 * @return void

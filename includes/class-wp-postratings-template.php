@@ -1016,13 +1016,15 @@ class WP_PostRatings_Template {
 		$post_link  = get_permalink( $post_data );
 		$post_title = get_the_title( $post_data );
 
-		if ( $max_post_title_chars > 0 ) {
-			$post_title = self::snippet( $post_title, $max_post_title_chars );
-		}
+		// Escaped unconditionally: the stock listings put the title in a title=""
+		// attribute, and KSES leaves an author quotes inside the tags it allows.
+		$title_token = $max_post_title_chars > 0
+			? self::snippet( $post_title, $max_post_title_chars )
+			: esc_html( $post_title );
 
 		$value = str_replace(
 			array( '%POST_ID%', '%POST_TITLE%', '%POST_URL%' ),
-			array( $post_id, $post_title, $post_link ),
+			array( (string) $post_id, $title_token, esc_url( (string) $post_link ) ),
 			$value
 		);
 
@@ -1212,10 +1214,10 @@ class WP_PostRatings_Template {
 		$text    = html_entity_decode( $text, ENT_QUOTES, $charset );
 
 		if ( mb_strlen( $text ) > $length ) {
-			return htmlentities( mb_substr( $text, 0, $length ), ENT_COMPAT, $charset ) . '...';
+			return htmlentities( mb_substr( $text, 0, $length ), ENT_QUOTES, $charset ) . '...';
 		}
 
-		return htmlentities( $text, ENT_COMPAT, $charset );
+		return htmlentities( $text, ENT_QUOTES, $charset );
 	}
 
 	/**

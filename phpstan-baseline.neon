@@ -559,12 +559,6 @@ parameters:
 			path: includes/class-wp-postratings-template.php
 
 		-
-			message: '#^Parameter \#2 \$replace of function str_replace expects array\<string\>\|string, array\<int, int\|string\|false\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: includes/class-wp-postratings-template.php
-
-		-
 			message: '#^Parameter \#3 \$number of function _n expects int, int\<min, 0\>\|string given\.$#'
 			identifier: argument.type
 			count: 1
