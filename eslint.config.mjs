@@ -13,6 +13,9 @@ export default [
 	{
 		ignores: [
 			'**/node_modules/**',
+			// A local e2e run leaves Playwright's minified traces here; CI never
+			// has them, so linting them fails only on the machine that ran it.
+			'**/artifacts/**',
 			'**/vendor/**',
 			'**/*.min.js',
 			// webpack's output. Minified, so every formatting rule fires on it
