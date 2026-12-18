@@ -3,6 +3,7 @@ node_modules/
 .idea/
 .phpunit.result.cache
 .wp-env.override.json
+.wp-env.tests.override.json
 
 # Playwright traces and screenshots from a failing run. The configured output
 # directory is the first; the second is where Playwright puts them when it is
