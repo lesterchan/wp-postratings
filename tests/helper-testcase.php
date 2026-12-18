@@ -161,10 +161,8 @@ abstract class WP_PostRatings_TestCase extends WP_UnitTestCase {
 	 * @return int Post id.
 	 */
 	protected function make_rated_post( $users = 4, $score = 18, $type = 'post' ) {
-		// Dated an hour ago on purpose. The ranking queries filter on
-		// "post_date < NOW()", and the factory's default stamps the current
-		// second, so a post created mid-test can fail a strict comparison
-		// against a NOW() evaluated in the same second.
+		// Dated an hour ago so a fixture never sits on the boundary of the
+		// ranking queries' published-date filter (post_date_gmt <= UTC_TIMESTAMP()).
 		$post_id = self::factory()->post->create(
 			array(
 				'post_title'    => 'Fixture & <em>markup</em>',

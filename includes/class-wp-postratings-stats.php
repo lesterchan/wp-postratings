@@ -141,7 +141,7 @@ class WP_PostRatings_Stats {
 				$taxonomy_join
 				WHERE rating_timestamp >= %d
 					AND $wpdb->posts.post_password = ''
-					AND $wpdb->posts.post_date < NOW()
+					AND $wpdb->posts.post_date_gmt <= UTC_TIMESTAMP()
 					AND $wpdb->posts.post_status = 'publish'
 					$taxonomy_where
 					AND $where
@@ -166,7 +166,7 @@ class WP_PostRatings_Stats {
 					AND t2.meta_key = 'ratings_users'
 					AND t3.meta_key = 'ratings_score'
 					AND $wpdb->posts.post_password = ''
-					AND $wpdb->posts.post_date < NOW()
+					AND $wpdb->posts.post_date_gmt <= UTC_TIMESTAMP()
 					AND $wpdb->posts.post_status = 'publish'
 					$taxonomy_where
 					AND t2.meta_value >= %d

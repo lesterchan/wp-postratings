@@ -211,6 +211,39 @@ class WP_PostRatings_Stats_Test extends WP_PostRatings_TestCase {
 		$this->assertNotContains( $future, $ids, 'Nor one scheduled for later.' );
 	}
 
+	/**
+	 * A post published a moment ago is ranked even when the site's clock is
+	 * ahead of the database's.
+	 *
+	 * The old filter compared post_date, which is site-local, with MySQL's
+	 * NOW(), which is the server's zone, so on a UTC+8 site with a UTC database
+	 * a fresh post looked eight hours in the future and was left out of every
+	 * list until then.
+	 *
+	 * @return void
+	 */
+	public function test_a_post_published_now_on_a_site_ahead_of_utc_is_ranked() {
+		update_option( 'timezone_string', 'Asia/Singapore' );
+
+		// Dated as WordPress dates a post published a minute ago: GMT, and the
+		// site-local equivalent. make_rated_post() writes both as GMT.
+		$gmt   = gmdate( 'Y-m-d H:i:s', time() - MINUTE_IN_SECONDS );
+		$fresh = self::factory()->post->create(
+			array(
+				'post_status'   => 'publish',
+				'post_date'     => get_date_from_gmt( $gmt ),
+				'post_date_gmt' => $gmt,
+			)
+		);
+		update_post_meta( $fresh, 'ratings_users', 4 );
+		update_post_meta( $fresh, 'ratings_score', 18 );
+		update_post_meta( $fresh, 'ratings_average', 4.5 );
+
+		$ids = $this->ids( WP_PostRatings_Stats::output( array(), 'highestrated', 0, false ) );
+
+		$this->assertContains( $fresh, $ids, 'A post published now is ranked on a UTC+8 site.' );
+	}
+
 	// --- taxonomy filters -------------------------------------------------
 
 	/**
