@@ -403,26 +403,32 @@ class WP_PostRatings_Admin {
 	}
 
 	/**
-	 * Enqueue the admin assets on this plugin's screens.
+	 * Enqueue the admin assets on this plugin's screens and the post lists.
 	 *
 	 * @param string $hook_suffix Current screen hook.
 	 *
 	 * @return void
 	 */
 	public static function enqueue( $hook_suffix ) {
-		if ( ! in_array( $hook_suffix, self::screen_hooks(), true ) ) {
+		$own_screen = in_array( $hook_suffix, self::screen_hooks(), true );
+
+		// edit.php is the list of every post type, where the Ratings column is.
+		if ( ! $own_screen && 'edit.php' !== $hook_suffix ) {
 			return;
 		}
 
-		// The shape previews on the settings screen are the front end control,
-		// so they need the front end stylesheet that draws the masks -- without
-		// it the picker renders as a list of labels with nothing beside them.
+		// Every shape is a CSS mask from the front end stylesheet, so without it
+		// the shape picker and the Ratings column draw nothing.
 		wp_enqueue_style(
 			'wp-postratings',
 			WP_POSTRATINGS_URL . 'css/wp-postratings.css',
 			array(),
 			WP_POSTRATINGS_VERSION
 		);
+
+		if ( ! $own_screen ) {
+			return;
+		}
 
 		// There is no separate admin stylesheet: postratings-admin-css.css had
 		// been an empty file since 2020 and was still being requested on every

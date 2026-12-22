@@ -803,6 +803,12 @@ test.describe( 'Casting a vote', () => {
 		const row = page.locator( '#the-list tr', { hasText: 'Shown in the column' } );
 
 		await expect( row.locator( 'td.ratings' ) ).toContainText( '4.00' );
+
+		// The text is there with or without the stylesheet; the stars are not.
+		const star = row.locator( 'td.ratings .wp-postratings-item' ).first();
+
+		await expect( star ).toHaveCSS( 'mask-image', /^url\(/ );
+		expect( ( await star.boundingBox() ).width ).toBeGreaterThan( 0 );
 	} );
 
 	test( 'a post the public cannot see is still ratable by somebody who can', async ( {

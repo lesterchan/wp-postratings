@@ -388,4 +388,34 @@ class WP_PostRatings_Admin_Pages_Test extends WP_PostRatings_TestCase {
 
 		$this->assertSame( $expected, $actual, 'screen_hooks() describes a menu that is not the one registered' );
 	}
+
+	/**
+	 * The post lists get the stylesheet that draws the column, and nothing more.
+	 *
+	 * @dataProvider asset_screens
+	 *
+	 * @param string $hook_suffix Screen being loaded.
+	 * @param bool   $style       Whether the stylesheet belongs there.
+	 */
+	public function test_the_post_lists_load_the_stylesheet_only( $hook_suffix, $style ) {
+		wp_dequeue_style( 'wp-postratings' );
+		wp_dequeue_script( 'wp-postratings-admin' );
+
+		WP_PostRatings_Admin::enqueue( $hook_suffix );
+
+		$this->assertSame( $style, wp_style_is( 'wp-postratings', 'enqueued' ) );
+		$this->assertFalse( wp_script_is( 'wp-postratings-admin', 'enqueued' ), 'the settings script loaded off the settings screen' );
+	}
+
+	/**
+	 * Screens that are not the plugin's own.
+	 *
+	 * @return array
+	 */
+	public function asset_screens() {
+		return array(
+			'post lists' => array( 'edit.php', true ),
+			'dashboard'  => array( 'index.php', false ),
+		);
+	}
 }
