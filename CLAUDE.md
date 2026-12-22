@@ -10,8 +10,7 @@ column, comment author ratings, "highest rated" / "most rated" listings, Google
 rich-snippet markup, and a WP-Stats section. Menu: **Settings** first, then
 **Logs**.
 
-At ~7,300 lines of `includes/` it is a large plugin, and most of that is the
-shape and template machinery.
+Most of `includes/` is the shape and template machinery.
 
 ## Data
 
@@ -173,107 +172,18 @@ single-source-of-truth tidiness.
   posted, so a sanitiser that returns just what it was given wipes the other
   tab's values silently. This screen has two tabs; that is not hypothetical.
 
-## The block
+## Checks
 
-`wp-postratings/ratings`, registered by `WP_PostRatings_Blocks` from the metadata
-`bin/build` compiles out of `src/` into `build/`. **`build/` is generated and
-gitignored**, so a checkout that has never been built registers no block;
-`bin/test.sh` and `bin/test-e2e.sh` build first.
+`bin/test.sh` runs PHPUnit, `bin/test-multisite.sh` the network pass, `bin/test-e2e.sh`
+the Playwright suite and `composer analyse` PHPStan at level 8. CI runs them all. A
+failure is never cleared by regenerating `phpstan-baseline.neon`.
 
-**The block wraps `[ratings]` and never replaces it.** The shortcode stays
-registered and supported. Both entry points meet at
-`WP_PostRatings::render_ratings( $post_id, $results )` and **neither calls the
-other**; the block does not run `do_shortcode()`.
+## More detail
 
-**`results` is deliberately not normalised.** The shortcode has always treated
-any value as "yes", so `results="0"` renders the result on live pages today.
-Running it through a boolean filter would silently change them. The shared
-renderer reads truthiness only, so a real boolean from the block and a string
-from the shortcode agree wherever a block can express the value at all.
+Each file below loads by itself when Claude Code opens a file it covers. Anyone else
+should read the matching one before changing that part.
 
-**The renderer is on `WP_PostRatings`, not on `WP_PostRatings_Template`.** The
-composition step sits on top of the `the_ratings()` template tags, which
-themselves sit on the template class -- putting it there would make the markup
-builder call back up into its own public API.
-
-**`block_editor_styles()` is load-bearing.** Every rating shape is a CSS mask on
-an empty `<i class="wp-postratings-item">` sized entirely from the stylesheet,
-so an editor without it previews labels with zero-width nothing beside them.
-Guarded on `is_admin()` because `enqueue_block_assets` fires on the front end
-too, where `styles()` has already run.
-
-## WP-CLI and REST
-
-`wp postratings list|get|delete`, and `postratings/v1` with three routes: read a
-post's rating, read several at once, cast one.
-
-**A rating lives in two places** -- the running totals in post meta and a row per
-vote in the log -- so "clear this post's ratings" is ambiguous until you say
-which. `delete --what=logs|data|both` is that choice, and `WP_PostRatings_Data`
-is where both halves are done, so the admin screen and the command cannot
-disagree about what clearing means.
-
-**`process_vote()` returns a string whether the rating landed or not** -- rendered
-markup on success, a plain sentence on refusal, an empty string for the refusals
-that say nothing. Nothing in that return distinguishes them, so the REST route
-decides by watching `ratings_users` instead: a rating that counted always moves
-it by one. Reading the return instead makes "outside the scale" and "already
-rated" both answer 200. Do not simplify it.
-
-**The `admin-ajax.php` `wp_postratings` action is still registered and still
-supported**, with a test asserting so.
-
-## Migrations, and why they are tested through a browser
-
-`maybe_upgrade()` hangs off `init`, so every request reaches it — activation
-hooks do not fire on a plugin update, which is the usual reason a migration
-never runs at all. Fifteen unprefixed rows fold into one, two markers collapse
-into one row, and two settings come out of the shared WP-Stats rows.
-
-What a browser adds over `test-upgrade.php` is the shape question. The shape a
-site chose years ago is a *folder name* that no longer exists — the sixteen
-image folders became ten shapes — and whether the migration turned it into
-one the settings screen can actually **draw** is a question about a page, not
-about an array. `tests/e2e/upgrade.spec.js` asserts the resolved shape comes back
-checked in the picker, and that an unrecognised folder lands on stars rather
-than on nothing.
-
-Three things its fixtures rely on:
-
-* **A `wp eval` call is itself an upgrade request**, because the migration runs
-  on `init` and WP-CLI boots the plugin before running anything. Seed the
-  fixture and read it back inside *one* call; a second call finds the rows
-  already migrated and the browser request then has nothing left to do.
-* **Read rows raw** — the options accessor merges the defaults, so it cannot
-  tell a written row from an absent one.
-* **A scalar legacy row reads back as a string.** `postratings_max` comes out of
-  `wp_options` as `"5"` whatever was written, while the two parallel ratings
-  arrays keep their types.
-
-## Tests
-
-`bin/test.sh` runs PHPUnit, `bin/test-multisite.sh` the network pass, and
-`bin/test-e2e.sh` the Playwright suite. **Run them rather than trusting a note
-about their last result** — CI is the authority, and this file cannot be.
-
-**Static analysis.** `composer analyse` runs PHPStan at level 8 over the main
-file, `uninstall.php` and `includes/`, and CI fails on anything it reports.
-`phpstan-baseline.neon` holds the errors that already existed when the analysis
-was switched on — a new one fails the build, and a fixed one leaves a stale
-entry that PHPStan names and that gets deleted rather than regenerated around.
-Regenerating the whole baseline to make a run green is the one thing the file
-exists to prevent. `phpstan-stubs/constants.stub` declares only the constants
-the main file computes with a function call, which PHPStan will not call to
-find out; never a literal it already defines, because that is a second copy of
-the version string.
-
-`test-shapes.php` covers the enumeration/allow-list agreement; `test-upgrade.php`
-the two-marker fold-in; `test-lock.php` and `test-vote.php` the concurrency and
-eligibility paths.
-
-The e2e helpers deliberately drive the *screen* rather than the database — a
-helper that wrote the option row directly would skip the sanitizer and the form,
-which are two of the three things these tests exist to watch. The migration
-helpers are the one exception, and they say so: fifteen rows in the shape a
-release left them have no screen to go in through, because the screen that wrote
-them has not existed for years.
+| Working on | Read |
+|---|---|
+| Tests, PHPStan, the upgrade routine, option rows | `.claude/rules/testing.md` |
+| The block, `wp postratings`, `postratings/v1` | `.claude/rules/blocks-cli-rest.md` |
