@@ -152,6 +152,24 @@ class WP_PostRatings_CLI_Test extends WP_PostRatings_TestCase {
 		$this->assertEmpty( WP_CLI::$items, 'No table is printed when there is nothing to put in it.' );
 	}
 
+	/**
+	 * Every other format gets its own empty output, which is what a script parses.
+	 *
+	 * @return void
+	 */
+	public function test_an_empty_list_keeps_to_the_requested_format() {
+		foreach ( array( 'csv', 'json', 'count', 'ids' ) as $format ) {
+			WP_CLI::$items = array();
+
+			$this->run_command( 'list_', array(), array( 'format' => $format ) );
+
+			$this->assertSame( array(), $this->listed_rows(), "The formatter is given no rows for {$format}." );
+			$this->assertSame( $format, end( WP_CLI::$items )['format'], "And is asked for {$format}." );
+			$this->assertEmpty( WP_CLI::$successes, "No sentence is mixed into the {$format} output." );
+			$this->assertEmpty( WP_CLI::$logs, "Nor is any other line mixed into the {$format} output." );
+		}
+	}
+
 	// --- get -------------------------------------------------------------
 
 	/**

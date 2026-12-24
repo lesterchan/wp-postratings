@@ -69,8 +69,9 @@ class WP_PostRatings_Command extends WP_CLI_Command {
 		$format = isset( $assoc_args['format'] ) ? $assoc_args['format'] : 'table';
 		$rated  = WP_PostRatings_Data::top( $limit );
 
-		if ( empty( $rated ) ) {
-			// Nothing rated yet is an answer, not a failure.
+		if ( 'table' === $format && empty( $rated ) ) {
+			// Nothing rated yet is an answer, not a failure. Other formats
+			// print their own empty output, for scripts.
 			WP_CLI::success( __( 'No posts have been rated yet.', 'wp-postratings' ) );
 
 			return;
