@@ -99,13 +99,13 @@ function ratings_get_hostname() {
 }
 
 /**
- * Take the advisory lock for a post.
+ * Take the lock guarding one post's ratings.
  *
  * @deprecated 2.0.0 Use WP_PostRatings_Rating::acquire_lock().
  *
  * @param int $post_id Post id.
  *
- * @return resource|false
+ * @return string|false
  */
 function ratings_acquire_lock( $post_id ) {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'WP_PostRatings_Rating::acquire_lock()' );
@@ -114,34 +114,33 @@ function ratings_acquire_lock( $post_id ) {
 }
 
 /**
- * Release the advisory lock for a post.
+ * Release the lock guarding one post's ratings.
  *
  * @deprecated 2.0.0 Use WP_PostRatings_Rating::release_lock().
  *
- * @param resource $handle  Lock handle.
- * @param int      $post_id Post id.
+ * @param string|false $lock What ratings_acquire_lock() answered.
  *
  * @return bool
  */
-function ratings_release_lock( $handle, $post_id ) {
+function ratings_release_lock( $lock ) {
 	_deprecated_function( __FUNCTION__, '2.0.0', 'WP_PostRatings_Rating::release_lock()' );
 
-	return WP_PostRatings_Rating::release_lock( $handle, $post_id );
+	return WP_PostRatings_Rating::release_lock( $lock );
 }
 
 /**
- * Path of the advisory lock file for a post.
+ * Name of the lock guarding one post's ratings, which was once a file path.
  *
- * @deprecated 2.0.0 Use WP_PostRatings_Rating::lock_file().
+ * @deprecated 2.0.0 Use WP_PostRatings_Rating::lock_name().
  *
  * @param int $post_id Post id.
  *
  * @return string
  */
 function ratings_lock_file( $post_id ) {
-	_deprecated_function( __FUNCTION__, '2.0.0', 'WP_PostRatings_Rating::lock_file()' );
+	_deprecated_function( __FUNCTION__, '2.0.0', 'WP_PostRatings_Rating::lock_name()' );
 
-	return WP_PostRatings_Rating::lock_file( $post_id );
+	return WP_PostRatings_Rating::lock_name( $post_id );
 }
 
 /**

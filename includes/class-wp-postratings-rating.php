@@ -470,80 +470,58 @@ class WP_PostRatings_Rating {
 	}
 
 	/**
-	 * Path of the advisory lock file for a post.
+	 * Name of the lock guarding one post's ratings.
+	 *
+	 * Lock names are shared by every database on the server, so the name carries
+	 * this site's database and prefix. Hashed because MySQL allows 64 characters.
 	 *
 	 * @param int $post_id Post id.
 	 *
 	 * @return string
 	 */
-	public static function lock_file( $post_id ) {
-		/**
-		 * Filters the path of a post's advisory lock file.
-		 *
-		 * @since 1.90
-		 *
-		 * @param string $path    Lock file path.
-		 * @param int    $post_id Post being rated.
-		 */
-		return apply_filters(
-			'wp_postratings_lock_file',
-			get_temp_dir() . '/wp-blog-' . get_current_blog_id() . '-wp-postratings-' . $post_id . '.lock',
-			$post_id
-		);
+	public static function lock_name( $post_id ) {
+		global $wpdb;
+
+		return 'wp_postratings_' . md5( DB_NAME . '|' . $wpdb->prefix . '|' . (int) $post_id );
 	}
 
 	/**
-	 * Take the advisory lock for a post.
+	 * Take the lock guarding one post's ratings, without waiting for it.
 	 *
-	 * WP_Filesystem has no locking primitive -- it abstracts over FTP and SSH --
-	 * so there is nothing to port these calls to.
+	 * A database lock rather than a file, so that every web server shares it.
 	 *
 	 * @param int $post_id Post id.
 	 *
-	 * @return resource|false
+	 * @return string|false The held lock's name, or false when another request
+	 *                      holds it.
 	 */
 	public static function acquire_lock( $post_id ) {
-		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- WP_Filesystem abstracts over FTP and SSH and has no locking primitive, so there is nothing to port flock() to.
-		$handle = fopen( self::lock_file( $post_id ), 'w+' );
+		global $wpdb;
 
-		if ( false === $handle ) {
+		$lock = self::lock_name( $post_id );
+
+		if ( 1 !== (int) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) {
 			return false;
 		}
 
-		if ( ! flock( $handle, LOCK_EX | LOCK_NB ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- See above; the handle taken by fopen() has to be closed with fclose().
-			fclose( $handle );
-
-			return false;
-		}
-
-		ftruncate( $handle, 0 );
-		fwrite( $handle, (string) microtime( true ) );
-		// phpcs:enable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-
-		return $handle;
+		return $lock;
 	}
 
 	/**
-	 * Release the advisory lock for a post.
+	 * Release the lock guarding one post's ratings.
 	 *
-	 * @param resource $handle  Lock file handle.
-	 * @param int      $post_id Post id.
+	 * @param string|false $lock What acquire_lock() answered.
 	 *
-	 * @return bool
+	 * @return bool Whether there was a held lock to release.
 	 */
-	public static function release_lock( $handle, $post_id ) {
-		if ( ! is_resource( $handle ) ) {
+	public static function release_lock( $lock ) {
+		global $wpdb;
+
+		if ( ! is_string( $lock ) || '' === $lock ) {
 			return false;
 		}
 
-		fflush( $handle );
-		flock( $handle, LOCK_UN );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- The handle came from fopen() in acquire_lock(); see the note there.
-		fclose( $handle );
-		wp_delete_file( self::lock_file( $post_id ) );
-
-		return true;
+		return 1 === (int) $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) );
 	}
 
 	/**
@@ -680,7 +658,7 @@ class WP_PostRatings_Rating {
 				(object) $totals
 			);
 		} finally {
-			self::release_lock( $lock, $post_id );
+			self::release_lock( $lock );
 		}
 	}
 

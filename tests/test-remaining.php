@@ -390,7 +390,7 @@ class WP_PostRatings_Remaining_Test extends WP_PostRatings_TestCase {
 
 		$this->assertSame( WP_PostRatings_Rating::get_raw_ip(), ratings_get_raw_ipaddress(), 'The raw address shim forwards.' );
 		$this->assertSame( WP_PostRatings_Rating::get_ip(), ratings_get_ipaddress(), 'The hashed address shim.' );
-		$this->assertSame( WP_PostRatings_Rating::lock_file( 7 ), ratings_lock_file( 7 ), 'The lock file shim.' );
+		$this->assertSame( WP_PostRatings_Rating::lock_name( 7 ), ratings_lock_file( 7 ), 'The lock shim.' );
 		$this->assertSame( WP_PostRatings_Template::snippet( 'abc', 10 ), snippet_text( 'abc', 10 ), 'And the snippet shim.' );
 	}
 

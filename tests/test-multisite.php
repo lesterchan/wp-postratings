@@ -156,24 +156,23 @@ class WP_PostRatings_Multisite_Test extends WP_PostRatings_TestCase {
 	}
 
 	/**
-	 * The lock file is named per site.
+	 * The lock is named per site.
 	 *
 	 * Two sites sharing one lock would serialise unrelated votes across the
 	 * whole network.
 	 *
 	 * @return void
 	 */
-	public function test_the_lock_file_is_named_per_site() {
+	public function test_the_lock_is_named_per_site() {
 		$other = $this->make_site();
 
-		$here = WP_PostRatings_Rating::lock_file( 1 );
+		$here = WP_PostRatings_Rating::lock_name( 1 );
 
 		switch_to_blog( $other );
-		$there = WP_PostRatings_Rating::lock_file( 1 );
+		$there = WP_PostRatings_Rating::lock_name( 1 );
 		restore_current_blog();
 
-		$this->assertNotSame( $here, $there, 'Two sites get two lock files.' );
-		$this->assertStringContainsString( 'wp-blog-' . $other . '-', $there, 'Named for the site they belong to.' );
+		$this->assertNotSame( $here, $there, 'Two sites get two locks.' );
 	}
 
 	// --- network activation -----------------------------------------------

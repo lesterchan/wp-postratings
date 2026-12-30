@@ -534,6 +534,8 @@ These examples use `WP_Query` rather than `query_posts()`, which the old ones ca
 
 ## Changelog
 ### 2.1.0
+* FIXED: Security. Ratings arriving on a post at the same moment could get past the repeat-rating check, so one IP address or user could have two ratings counted. It was rare on a single web server and easy on a site running several, because the lock that takes ratings one at a time was a file in each server's temporary folder. The lock is now held in the database
+* CHANGED: The `wp_postratings_lock_file` filter is gone, because there is no longer a lock file for it to move
 * FIXED: **The Ratings column on the Posts and Pages lists draws its stars again.** Since 2.0.0 every shape is drawn by the stylesheet, which was only loaded on the plugin's own screens, so the column showed the vote count and average with nothing beside them.
 * FIXED: **A post published moments ago now appears in the highest rated and most rated lists straight away.** The lists only rank posts dated before the database's current time, but compared the post's local date with the database server's clock. Wherever the two run in different time zones -- most hosts keep the database on UTC -- a post on a site ahead of UTC looked as many hours in the future as the gap and was left out until then, and a post published in the same second as the list was built was always left out. The check now compares the post's UTC date with the database's UTC time.
 * FIXED: A post title reached the highest rated and most rated listings unescaped, where the stock templates put it inside a `title="..."` attribute. WordPress lets an author keep a little markup in a title, and a quote inside one of those tags closed the attribute early, so an Author could add an event handler to the link that ran for anyone who saw the listing. `%POST_TITLE%` is now always escaped, truncated or not
@@ -609,6 +611,10 @@ These examples use `WP_Query` rather than `query_posts()`, which the old ones ca
 * FIXED: On a dark colour scheme the unrated shapes stayed the light grey chosen for a light page, and glared. The dark default is a custom property set on the container `the_ratings()` adds -- but the widget, and the shortcode and block when asked for results only, print the rating without that container, so nothing they drew ever inherited it. The same was true of the high-contrast default
 
 ## Upgrade Notice
+
+### 2.1.0
+
+Security fix: ratings sent at the same moment could get past the repeat-rating check.
 
 ### 2.0.0
 

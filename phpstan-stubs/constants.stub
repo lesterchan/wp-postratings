@@ -19,3 +19,4 @@ define( 'WP_POSTRATINGS_URL', '' );
 
 define( 'COOKIEHASH', '' );
 define( 'SITECOOKIEPATH', '' );
+define( 'DB_NAME', '' );
